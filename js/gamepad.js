@@ -629,6 +629,8 @@ class Gamepad {
      * Updates the connected gamepads listed in the overlay selector
      */
     updateGamepadList() {
+        const selectedId = this.$gamepadSelect.value;
+
         // remove previously listed gamepads, keeping the "Auto" option
         for (const $entry of this.$gamepadSelect.querySelectorAll(".entry")) {
             $entry.remove();
@@ -641,6 +643,7 @@ class Gamepad {
             const $option = document.createElement("option");
             $option.className = "entry";
             $option.value = gamepad.id;
+            $option.selected = gamepad.id === selectedId;
             $option.textContent = this.toGamepadName(gamepad.id);
             this.$gamepadSelect.append($option);
         }
