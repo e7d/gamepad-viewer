@@ -465,6 +465,41 @@ test("lists connected gamepads and activates the one picked in the selector", as
     expect(errors).toEqual([]);
 });
 
+test("keeps the selected gamepad when another connects and disconnects", async ({
+    page,
+    errors,
+}) => {
+    await installGamepad(page, { id: "Pad A" });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.mouse.move(10, 10);
+
+    const select = page.locator("select[name=gamepad-id]");
+    const pin = () => new URL(page.url()).searchParams.get("gamepad");
+    await select.selectOption("Pad A");
+
+    for (const connected of [true, false]) {
+        await page.evaluate((connected) => {
+            const gamepad = { ...window.__pad, id: "Pad B", index: 1 };
+            const pads = navigator.getGamepads();
+            pads[1] = connected ? gamepad : null;
+            navigator.getGamepads = () => pads;
+            const type = connected ? "gamepadconnected" : "gamepaddisconnected";
+            window.dispatchEvent(Object.assign(new Event(type), { gamepad }));
+        }, connected);
+
+        await expect(select.locator("option")).toHaveCount(connected ? 3 : 2);
+        await expect(select).toHaveValue("Pad A");
+        expect(await page.evaluate(() => window.gamepad.index)).toBe(0);
+        expect(pin()).toBe("Pad A");
+    }
+
+    await select.press("Home");
+    await expect(select).toHaveValue("auto");
+    expect(await page.evaluate(() => window.gamepad.index)).toBeNull();
+    expect(pin()).toBeNull();
+    expect(errors).toEqual([]);
+});
+
 test("closes the help modal on Escape without clearing the gamepad", async ({
     page,
     errors,
